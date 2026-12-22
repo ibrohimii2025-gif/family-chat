@@ -1,0 +1,485 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bizning chat</title>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--side:#fff;--card:#fff;--ink:#101c28;--soft:#6c7d8c;--accent:#2a8bf2;--accent2:#6a5cf6;--mine:#dcf8c8;--hover:#f0f3f7;--line:#0000001a;--wall:linear-gradient(160deg,#cfe3b4,#a9d3c4 50%,#c5d9ee)}
+@media(prefers-color-scheme:dark){:root{--side:#17212b;--card:#1f2c3a;--ink:#eef4fa;--soft:#8a9cad;--mine:#2f5f8f;--hover:#22303f;--line:#ffffff14;--wall:linear-gradient(160deg,#0e1621,#152536 50%,#1a1d33)}}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:var(--side);color:var(--ink);font:15px/1.45 Onest,system-ui,sans-serif}
+input,textarea,button{font:inherit;color:inherit;border:0}
+input,textarea{background:var(--hover);border:2px solid transparent;border-radius:22px;padding:10px 16px;min-width:0;outline:0}
+input:focus,textarea:focus{border-color:var(--accent)}
+button{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-radius:22px;padding:10px 18px;font-weight:600;cursor:pointer;transition:filter .15s,transform .1s}
+button:hover{filter:brightness(1.08)}button:active{transform:scale(.96)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.icon{flex:none;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;background:none;color:var(--soft);cursor:pointer}
+.icon:hover{background:var(--hover)}
+#login{margin:auto;width:min(360px,92%);display:grid;gap:14px;padding:32px 24px;border-radius:28px;background:var(--card);box-shadow:0 20px 60px #0003;text-align:center}
+.logo{width:88px;height:88px;margin:auto;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,var(--accent),var(--accent2))}
+.logo svg{width:42px;height:42px}
+h1{margin:0 0 6px;font-size:24px}
+#home,#chat{flex:1;display:flex;flex-direction:column;min-height:0;min-width:0}
+header{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--side);border-bottom:1px solid var(--line);font-size:18px}
+header b{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px}.row input{flex:1}
+#chats{flex:1;overflow-y:auto;padding:0 8px;color:var(--soft)}
+#chats button{width:100%;display:flex;gap:12px;align-items:center;text-align:left;background:none;color:var(--ink);border-radius:14px;padding:9px 10px}
+#chats button:hover{background:var(--hover)}
+#chats button.active{background:var(--accent);color:#fff}
+#chats div{flex:1;min-width:0}
+#chats span{display:block;font-weight:400;font-size:14px;opacity:.65;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.face{flex:none;width:52px;height:52px;border-radius:50%;background:var(--accent) center/cover;color:#fff;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:20px}
+header .face{width:42px;height:42px;font-size:17px;cursor:pointer}
+#title{cursor:pointer}
+#list{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:14px max(12px,calc(50% - 380px));background:var(--wall) center/cover}
+.msg{position:relative;align-self:flex-start;max-width:80%;background:var(--card);border-radius:18px 18px 18px 5px;padding:8px 12px 5px;overflow-wrap:anywhere;white-space:pre-wrap;box-shadow:0 1px 2px #0003;animation:in .2s ease-out}
+.msg.me{align-self:flex-end;background:var(--mine);border-radius:18px 18px 5px 18px}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.msg small{display:block;text-align:right;font-size:11px;color:var(--soft)}
+.me small{color:inherit;opacity:.6}
+.msg img,.msg video{display:block;max-width:100%;max-height:340px;border-radius:12px}
+.msg audio{display:block;max-width:100%}.msg a{color:var(--accent)}
+.dots{display:none;position:absolute;top:0;right:-32px;width:30px;padding:4px 0;background:#0005}
+.me .dots{right:auto;left:-32px}.msg:hover .dots{display:block}
+@media(hover:none){.dots{display:block}}
+.chip{padding:1px 9px;margin:4px 4px 0 6px;font-size:13px}
+#bar{display:flex;gap:4px;align-items:flex-end;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:var(--side)}
+#text{flex:1;resize:none;font:inherit}
+.attach input{position:absolute;opacity:0;width:1px}
+#send{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+#text:placeholder-shown~#send,#text:not(:placeholder-shown)~#mic{display:none}
+#mic.on{background:#e5484d;color:#fff;animation:pulse 1s infinite alternate}
+@keyframes pulse{to{box-shadow:0 0 0 7px #e5484d40}}
+#status{position:fixed;left:50%;bottom:80px;transform:translateX(-50%);z-index:5;max-width:90%;width:max-content;padding:8px 16px;border-radius:20px;background:#000c;color:#fff}
+#status:empty{display:none}
+dialog{border:0;border-radius:24px;padding:18px;background:var(--card);color:var(--ink);width:min(350px,calc(100% - 16px));max-height:calc(100% - 16px);overflow-x:hidden;box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0008;backdrop-filter:blur(4px)}
+#prof form,#wdlg{text-align:center}
+#prof form{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+#prof form>*{min-width:0}
+#prof input,#prof textarea,#prof button,#wdlg input,#wdlg button{width:100%;margin-top:6px}
+dialog .face{width:110px;height:110px;margin:auto;font-size:40px}
+#menu{text-align:center}
+#reacts{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:10px}
+#reacts button{background:none;font-size:27px;padding:4px}
+#menu>button{display:block;width:100%;margin-top:8px}
+#del{background:#e5484d}
+@media(min-width:800px){
+body:not([data-v=login]){display:grid;grid-template-columns:360px minmax(0,1fr);grid-template-rows:100dvh}
+#home{grid-area:1/1;border-right:1px solid var(--line)}
+#chat{grid-area:1/2}
+body[data-v=chat] #home[hidden]{display:flex!important}
+body[data-v=home]::after{content:"Yozishni boshlash uchun chatni tanlang";grid-area:1/2;display:grid;place-items:center;background:var(--wall);color:var(--soft)}
+#back{display:none}
+}
+</style>
+</head>
+<body>
+<form id="login" hidden>
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-7 18-3-7z M11 14l10-11"/></svg></div><h1>Bizning chat</h1>
+  <input id="name" placeholder="Login" maxlength="30" required autocomplete="off">
+  <input id="pass" type="password" placeholder="Parol" required autocomplete="off">
+  <label><input id="remember" type="checkbox"> Bu mening qurilmam (eslab qolinsin)</label>
+  <button>Kirish</button>
+</form>
+<main id="home" hidden>
+  <header><b>Chatlar</b><button id="addBtn" type="button" class="icon" aria-label="Odam qo'shish" title="Odam qo'shish"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8z M2 21c0-8 14-8 14 0 M19 8v6 M16 11h6"/></svg></button><button id="me" type="button" class="icon" aria-label="Profil" title="Profil"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-9 16-9 16 0"/></svg></button><button id="out" type="button" class="icon" aria-label="Chiqish" title="Chiqish"><svg viewBox="0 0 24 24"><path d="M9 4H4v16h5 M16 8l4 4-4 4 M20 12H9"/></svg></button></header>
+  <form id="add" class="row" hidden>
+    <input id="newName" placeholder="Yangi login" maxlength="30" required>
+    <input id="newPass" placeholder="Parol (kamida 6 belgi)" minlength="6" required>
+    <button>Qo'shish</button>
+  </form>
+  <form id="start" class="row">
+    <input id="to" placeholder="Kimga yozasiz? Loginini kiriting" maxlength="30" required>
+    <button>Yozish</button>
+  </form>
+  <div id="chats"></div>
+</main>
+<main id="chat" hidden>
+  <header><button id="back" type="button" class="icon" aria-label="Orqaga"><svg viewBox="0 0 24 24"><path d="M19 12H5 M11 6l-6 6 6 6"/></svg></button><i id="head" class="face"></i><b id="title"></b><button id="wallBtn" type="button" class="icon" aria-label="Oboy" title="Oboy"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z M4 17l5-5 5 5 M14 14l2-2 4 4 M15 9h.01"/></svg></button></header>
+  <div id="list"></div>
+  <form id="bar">
+    <label class="attach icon" title="Fayl"><svg viewBox="0 0 24 24"><path d="M20 11l-8 8a5 5 0 01-7-7l9-9a3.5 3.5 0 015 5l-9 9a2 2 0 01-3-3l8-8"/></svg><input id="files" type="file" multiple></label>
+    <textarea id="text" rows="1" placeholder="Xabar" aria-label="Xabar"></textarea>
+    <button id="mic" type="button" class="icon" aria-label="Ovozli xabar"><svg viewBox="0 0 24 24"><path d="M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3z M5 11a7 7 0 0014 0 M12 18v3"/></svg></button><button id="send" class="icon" aria-label="Yuborish"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-7 18-3-7z M11 14l10-11"/></svg></button>
+  </form>
+</main>
+<dialog id="prof"><form id="pform">
+  <i id="pface" class="face"></i><b id="pname"></b>
+  <textarea id="bio" maxlength="200" placeholder="Bio"></textarea>
+  <div id="own">
+    <p><label>Profil rasmi <input id="photo" type="file" accept="image/*"></label></p>
+    <p><input id="npass" type="password" minlength="6" placeholder="Yangi parol (ixtiyoriy)" autocomplete="new-password"></p>
+    <button>Saqlash</button>
+  </div>
+  <button id="close" type="button">Yopish</button>
+</form></dialog>
+<dialog id="wdlg">
+  <b>Shu chat uchun oboy</b>
+  <input id="wall" type="file" accept="image/*">
+  <button id="nowall" type="button">Standart oboy</button>
+  <button id="wclose" type="button">Yopish</button>
+</dialog>
+<dialog id="menu">
+  <div id="reacts"></div>
+  <button id="edit" type="button">✏️ Tahrirlash</button>
+  <button id="del" type="button">🗑️ O'chirish</button>
+  <button id="mclose" type="button">Yopish</button>
+</dialog>
+<div id="status" role="status"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let me, peer = '', view = 'login', last = 0, gen = 0, timer;
+let st;
+const say = t => { $('status').textContent = t; clearTimeout(st); if (t && !t.endsWith('…')) st = setTimeout(say, 5000, ''); };
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+const when = t => new Date(t).toLocaleString([], {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+
+const URL_ = 'https://vhaduszihqivbdakhemf.supabase.co';
+const KEY = 'sb_publishable_d3K4tm7k6lYgzpGJhUMm_w_0eCJRtkB';
+const where = () => sessionStorage.getItem('temp') ? sessionStorage : localStorage;
+const db = supabase.createClient(URL_, KEY, {auth: {storage: {
+  getItem: k => where().getItem(k),
+  setItem: (k, v) => where().setItem(k, v),
+  removeItem: k => { localStorage.removeItem(k); sessionStorage.removeItem(k); }
+}}});
+const email = login => `${login.trim().toLowerCase()}@familychat.app`;
+const ok = r => { if (r.error) throw new Error(r.error.message); return r.data; };
+const links = new Map();
+let self, channel, people = [];
+
+async function sign(paths) {
+  const need = [...new Set(paths.filter(p => p && !links.has(p)))];
+  if (need.length) for (const x of ok(await db.storage.from('files').createSignedUrls(need, 604800)))
+    if (x.signedUrl) links.set(x.path, x.signedUrl);
+}
+async function loadPeople() { people = ok(await db.from('profiles').select('*')); }
+async function byName(name) {
+  const find = () => people.find(p => p.login.toLowerCase() === String(name).trim().toLowerCase());
+  await loadPeople();
+  const p = find();
+  if (!p) throw new Error('Bunday login topilmadi');
+  return p;
+}
+async function start() {
+  await loadPeople();
+  const {session} = ok(await db.auth.getSession());
+  self = people.find(p => p.id === session?.user.id);
+  if (!self) { await db.auth.signOut({scope: 'local'}); throw new Error("Bu akkauntga ruxsat yo'q"); }
+  if (channel) await db.removeChannel(channel);
+  channel = db.channel('chat').on('postgres_changes', {event: '*', schema: 'public', table: 'messages'}, () => refresh()).subscribe();
+  return {name: self.login, admin: self.admin, v: 7};
+}
+async function upload(to, f) {
+  if (f.size > 50 * 1024 * 1024) throw new Error('50 MB dan katta');
+  const receiver = (await byName(to)).id;
+  const ext = (/\.[a-z0-9]{1,8}$/i.exec(f.name)?.[0] || '').toLowerCase();
+  const path = `${self.id}/${Date.now()}-${Math.random().toString(36).slice(2, 8)}${ext}`;
+  const contentType = {'.weba': 'audio/webm', '.m4a': 'audio/mp4'}[ext] || f.type || 'application/octet-stream';
+  ok(await db.storage.from('files').upload(path, f, {contentType}));
+  ok(await db.from('messages').insert({receiver, file: path, name: f.name}));
+}
+async function api(url, body) {
+  const [route, query] = url.split('?'), q = new URLSearchParams(query);
+  if (route === '/api/login') {
+    if (body.remember) sessionStorage.removeItem('temp'); else sessionStorage.setItem('temp', '1');
+    const r = await db.auth.signInWithPassword({email: email(body.name), password: body.password});
+    if (r.error) throw new Error(r.error.status === 400 ? "Login yoki parol noto'g'ri" : r.error.message);
+    return start();
+  }
+  if (route === '/api/me') return start();
+  if (route === '/api/logout') {
+    if (channel) await db.removeChannel(channel);
+    channel = self = null; links.clear();
+    return ok(await db.auth.signOut({scope: 'local'}));
+  }
+  if (route === '/api/users') {
+    if (!/^[A-Za-z0-9_]{2,30}$/.test(body.name)) throw new Error("Login: faqat lotin harflari, raqam va _ (kamida 2 ta)");
+    const other = supabase.createClient(URL_, KEY, {auth: {persistSession: false, autoRefreshToken: false, storageKey: 'new-user'}});
+    const {user} = ok(await other.auth.signUp({email: email(body.name), password: body.password}));
+    return ok(await db.from('profiles').insert({id: user.id, login: body.name}));
+  }
+  if (route === '/api/user') {
+    const p = await byName(q.get('name'));
+    await sign([p.avatar]);
+    return {name: p.login, bio: p.bio, avatar: links.get(p.avatar)};
+  }
+  if (route === '/api/chats') {
+    const rows = ok(await db.from('messages').select('*').order('id', {ascending: false}).limit(1000));
+    await loadPeople();
+    const chats = new Map();
+    for (const m of rows) {
+      const id = m.sender === self.id ? m.receiver : m.sender;
+      if (!chats.has(id)) chats.set(id, m);
+    }
+    await sign(people.map(p => p.avatar));
+    return [...chats].map(([id, m]) => {
+      const p = people.find(x => x.id === id);
+      return {name: p.login, avatar: links.get(p.avatar), time: m.created_at,
+        preview: m.text?.slice(0, 60) || (m.name.startsWith('ovoz-') ? 'Ovozli xabar' : m.name)};
+    });
+  }
+  if (route === '/api/messages' && body) {
+    const receiver = (await byName(body.to)).id;
+    return ok(await db.from('messages').insert({receiver, text: body.text.slice(0, 4000)}));
+  }
+  if (route === '/api/messages') {
+    const other = (await byName(q.get('with'))).id;
+    const rows = ok(await db.from('messages').select('*')
+      .or(`and(sender.eq.${self.id},receiver.eq.${other}),and(sender.eq.${other},receiver.eq.${self.id})`)
+      .order('id', {ascending: false}).limit(300)).reverse();
+    await sign(rows.map(m => m.file));
+    const login = id => people.find(p => p.id === id)?.login;
+    return rows.map(m => ({id: m.id, time: m.created_at, user: login(m.sender), text: m.text, edited: m.edited,
+      file: m.file && {name: m.name, url: links.get(m.file)},
+      reactions: Object.fromEntries(Object.entries(m.reactions).map(([id, e]) => [login(id), e]))}));
+  }
+  const id = Number(route.split('/').pop()), {action, value} = body;
+  if (action === 'react') return ok(await db.rpc('react', {m: id, e: value}));
+  if (action === 'edit') {
+    if (!value.trim()) return;
+    return ok(await db.from('messages').update({text: value.trim().slice(0, 4000), edited: true}).eq('id', id));
+  }
+  const [gone] = ok(await db.from('messages').delete().eq('id', id).select());
+  if (gone?.file) await db.storage.from('files').remove([gone.file]);
+}
+function show(v) {
+  if (v !== 'chat' && rec) { rec.cancel = true; rec.stop(); }
+  if ($('prof').open && v === 'login') $('prof').close();
+  view = v;
+  document.body.dataset.v = v;
+  for (const id of ['login', 'home', 'chat']) $(id).hidden = id !== v;
+  if (v !== 'chat') { $('menu').close(); peer = ''; $('list').replaceChildren(); }
+  if (v === 'login') $('chats').replaceChildren();
+  refresh();
+}
+function refresh() { clearTimeout(timer); tick(++gen); }
+async function tick(g) {
+  if (view === 'login') return;
+  try {
+    if (view === 'home' || innerWidth >= 800) {
+      const chats = await api('/api/chats');
+      if (g !== gen) return;
+      $('chats').replaceChildren(...chats.map(c => {
+        const b = el('button', {type:'button', onclick: () => openChat(c.name)});
+        const d = el('div', {});
+        d.append(el('b', {textContent: c.name}), el('span', {textContent: `${c.preview} (${when(c.time)})`}));
+        b.append(face(el('i', {}), c), d);
+        b.classList.toggle('active', c.name === peer);
+        return b;
+      }));
+      if (!chats.length) $('chats').textContent = "Hali chat yo'q. Yuqoriga login yozib, birinchi xabarni yuboring.";
+    }
+    if (view === 'chat') {
+      const list = $('list');
+      const atEnd = !last || list.scrollHeight - list.scrollTop - list.clientHeight < 80;
+      const items = await api(`/api/messages?with=${encodeURIComponent(peer)}&after=0`);
+      if (g !== gen) return;
+      const old = new Map([...list.children].map(n => [n.dataset.id, n]));
+      let added = false;
+      for (const m of items) {
+        const n = old.get(String(m.id));
+        old.delete(String(m.id));
+        if (!n) { list.append(render(m)); added = true; }
+        else if (n.dataset.s !== JSON.stringify(m)) n.replaceWith(render(m));
+      }
+      old.forEach(n => n.remove());
+      if (atEnd && added) list.scrollTop = list.scrollHeight;
+      last = 1;
+    }
+  } catch {}
+  if (g === gen) timer = setTimeout(tick, 60000, g);
+}
+function render(m) {
+  const box = el('div', {className: 'msg' + (m.user === me ? ' me' : '')});
+  if (m.text) box.append(m.text);
+  if (m.file) {
+    const src = m.file.url, n = m.file.name;
+    if (/\.(jpe?g|png|gif|webp)$/i.test(n)) {
+      const a = el('a', {href: src, target: '_blank'});
+      a.append(el('img', {src, alt: n})); box.append(a);
+    } else if (/\.(mp4|webm|mov)$/i.test(n)) box.append(el('video', {src, controls: true, preload: 'metadata'}));
+    else if (/\.(mp3|m4a|ogg|wav|weba)$/i.test(n)) box.append(el('audio', {src, controls: true}));
+    else box.append(el('a', {href: src + '&download=' + encodeURIComponent(n), textContent: 'Yuklab olish: ' + n}));
+  }
+  const counts = {};
+  for (const e of Object.values(m.reactions || {})) counts[e] = (counts[e] || 0) + 1;
+  for (const [e, n] of Object.entries(counts)) box.append(el('button', {type:'button', className:'chip', textContent: `${e} ${n}`, onclick: () => change(m.id, 'react', e)}));
+  box.append(el('small', {textContent: `${m.edited ? 'tahrirlangan ' : ''}${when(m.time)}`}));
+  box.append(el('button', {type:'button', className:'dots', textContent:'⋮', ariaLabel:'Xabar menyusi', onclick: () => menu(m)}));
+  box.onclick = e => { if (!e.target.closest('a,button,video,audio')) menu(m); };
+  box.oncontextmenu = e => { e.preventDefault(); menu(m); };
+  box.dataset.id = m.id; box.dataset.s = JSON.stringify(m);
+  return box;
+}
+async function change(id, action, value) {
+  $('menu').close();
+  try { await api('/api/msg/' + id, {action, value}); say(''); refresh(); }
+  catch (x) { say(x.message); }
+}
+function menu(m) {
+  $('reacts').replaceChildren(...['👍', '❤️', '😂', '😮', '😢'].map(e =>
+    el('button', {type:'button', textContent: e, onclick: () => change(m.id, 'react', e)})));
+  $('edit').hidden = m.user !== me || !m.text;
+  $('del').hidden = m.user !== me;
+  $('edit').onclick = () => {
+    const text = prompt('Xabarni tahrirlang', m.text);
+    if (text !== null) change(m.id, 'edit', text);
+  };
+  $('del').onclick = () => { if (confirm("Xabar o'chirilsinmi?")) change(m.id, 'delete'); };
+  $('menu').showModal();
+}
+$('mclose').onclick = () => $('menu').close();
+function openChat(name) {
+  peer = name; last = 0; say('');
+  $('title').textContent = name; $('text').value = ''; $('list').replaceChildren();
+  history[view === 'chat' ? 'replaceState' : 'pushState']({}, '');
+  wallpaper();
+  show('chat');
+  face($('head'), {name});
+  api('/api/user?name=' + encodeURIComponent(name)).then(u => { if (peer === u.name) face($('head'), u); }).catch(e => say(e.message));
+}
+function signIn(d) {
+  if (d.v !== 7) alert("Server eski! Kompyuterni o'chirib yoqing, keyin yangi papkadagi start.bat ni bosing.");
+  me = d.name; $('addBtn').hidden = !d.admin; $('add').hidden = true;
+  say(''); show('home');
+}
+window.onpopstate = () => { if (view === 'chat') show('home'); };
+$('back').onclick = () => history.back();
+$('login').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const d = await api('/api/login', {name: $('name').value, password: $('pass').value, remember: $('remember').checked});
+    $('login').reset(); signIn(d);
+  } catch (x) { say(x.message); }
+};
+$('out').onclick = async () => {
+  try { await api('/api/logout', {}); $('add').reset(); $('start').reset(); say(''); show('login'); }
+  catch (x) { say(x.message); }
+};
+$('start').onsubmit = async e => {
+  e.preventDefault();
+  try {
+    const d = await api('/api/user?name=' + encodeURIComponent($('to').value.trim()));
+    $('start').reset(); openChat(d.name);
+  } catch (x) { say(x.message); }
+};
+$('addBtn').onclick = () => { $('add').hidden = !$('add').hidden; };
+$('add').onsubmit = async e => {
+  e.preventDefault();
+  const name = $('newName').value.trim();
+  try {
+    await api('/api/users', {name, password: $('newPass').value});
+    $('add').reset(); $('add').hidden = true; say(name + " qo'shildi");
+  } catch (x) { say(x.message); }
+};
+$('bar').onsubmit = async e => {
+  e.preventDefault();
+  const text = $('text').value.trim(), to = peer;
+  if (!text) return;
+  $('text').value = '';
+  try { await api('/api/messages', {to, text}); say(''); refresh(); }
+  catch (x) { $('text').value = text; say('Yuborilmadi: ' + x.message); }
+};
+$('text').onkeydown = e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(pointer:fine)').matches) {
+    e.preventDefault(); $('bar').requestSubmit();
+  }
+};
+async function send(files, to) {
+  const failed = [];
+  for (const f of files) {
+    say(`Yuklanmoqda: ${f.name}…`);
+    try {
+      await upload(to, f);
+      refresh();
+    } catch (x) { failed.push(`${f.name} (${x.message})`); }
+  }
+  say(failed.length ? 'Yuborilmadi: ' + failed.join(', ') : '');
+}
+$('files').onchange = e => { send([...e.target.files], peer); e.target.value = ''; };
+
+let rec;
+$('mic').onclick = async () => {
+  if (rec) return rec.stop();
+  const to = peer;
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const r = rec = new MediaRecorder(stream), parts = [];
+    r.ondataavailable = e => parts.push(e.data);
+    r.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      rec = null; $('mic').classList.remove('on'); say('');
+      const ext = r.mimeType.includes('mp4') ? 'm4a' : 'weba';
+      if (!r.cancel) send([new File(parts, `ovoz-${Date.now()}.${ext}`)], to);
+    };
+    r.start(); $('mic').classList.add('on'); say('Yozilmoqda, tugatish uchun qizil tugmani bosing…');
+  } catch { say("Mikrofon ishlamadi: ruxsat bering (telefonda https havola kerak)"); }
+};
+
+function face(node, u) {
+  node.className = 'face';
+  node.style.backgroundColor = `hsl(${[...u.name.toLowerCase()].reduce((h, c) => h * 31 + c.charCodeAt(0), 7) % 360},60%,48%)`;
+  node.textContent = u.avatar ? '' : u.name[0].toUpperCase();
+  node.style.backgroundImage = u.avatar ? `url("${u.avatar}")` : '';
+  return node;
+}
+async function profile(name) {
+  try {
+    const u = await api('/api/user?name=' + encodeURIComponent(name));
+    $('pform').reset(); face($('pface'), u);
+    $('pname').textContent = 'Login: ' + u.name;
+    $('bio').value = u.bio; $('bio').readOnly = u.name !== me; $('own').hidden = u.name !== me;
+    $('prof').showModal();
+  } catch (x) { say(x.message); }
+}
+$('me').onclick = () => profile(me);
+$('title').onclick = $('head').onclick = () => profile(peer);
+$('close').onclick = () => $('prof').close();
+$('pform').onsubmit = async e => {
+  e.preventDefault();
+  const changes = {bio: $('bio').value}, f = $('photo').files[0], pass = $('npass').value;
+  try {
+    if (f) {
+      if (!f.type.startsWith('image/')) throw new Error('Rasm tanlang');
+      changes.avatar = `${self.id}/avatar-${Date.now()}`;
+      ok(await db.storage.from('files').upload(changes.avatar, f, {contentType: f.type}));
+    }
+    ok(await db.from('profiles').update(changes).eq('id', self.id));
+    if (pass) ok(await db.auth.updateUser({password: pass}));
+    $('prof').close(); say('Saqlandi'); refresh();
+  } catch (x) { alert(x.message); }
+};
+function wallpaper(data) {
+  const key = `wall:${me}:${peer}`.toLowerCase();
+  try {
+    if (data === '') localStorage.removeItem(key);
+    else if (data) localStorage.setItem(key, data);
+    else data = localStorage.getItem(key);
+  } catch { say('Oboy saqlanmadi'); }
+  $('list').style.backgroundImage = data ? `url("${data}")` : '';
+  $('wdlg').close();
+}
+$('wallBtn').onclick = () => { $('wall').value = ''; $('wdlg').showModal(); };
+$('wclose').onclick = () => $('wdlg').close();
+$('wall').onchange = async e => {
+  try {
+    const img = await createImageBitmap(e.target.files[0]);
+    const k = Math.min(1, 1200 / Math.max(img.width, img.height));
+    const c = el('canvas', {width: img.width * k, height: img.height * k});
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    wallpaper(c.toDataURL('image/jpeg', .8));
+  } catch { alert("Rasm ochilmadi"); }
+};
+$('nowall').onclick = () => wallpaper('');
+api('/api/me').then(signIn).catch(() => show('login'));
+</script>
+</body>
+</html>
