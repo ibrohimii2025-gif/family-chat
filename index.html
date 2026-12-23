@@ -82,14 +82,14 @@ body[data-v=home]::after{content:"Yozishni boshlash uchun chatni tanlang";grid-a
 </head>
 <body>
 <form id="login" hidden>
-  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-7 18-3-7z M11 14l10-11"/></svg></div><h1>Bizning chat</h1>
+  <div class="logo"><svg viewBox="0 0 24 24"><path d="M3 11l18-8-7 18-3-7z M11 14l10-11"/></svg></div><h1>Bizning chat</h1><div>🎄 Yangi yil muborak! 2027 🎄</div>
   <input id="name" placeholder="Login" maxlength="30" required autocomplete="off">
   <input id="pass" type="password" placeholder="Parol" required autocomplete="off">
   <label><input id="remember" type="checkbox"> Bu mening qurilmam (eslab qolinsin)</label>
   <button>Kirish</button>
 </form>
 <main id="home" hidden>
-  <header><b>Chatlar</b><button id="addBtn" type="button" class="icon" aria-label="Odam qo'shish" title="Odam qo'shish"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8z M2 21c0-8 14-8 14 0 M19 8v6 M16 11h6"/></svg></button><button id="me" type="button" class="icon" aria-label="Profil" title="Profil"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-9 16-9 16 0"/></svg></button><button id="out" type="button" class="icon" aria-label="Chiqish" title="Chiqish"><svg viewBox="0 0 24 24"><path d="M9 4H4v16h5 M16 8l4 4-4 4 M20 12H9"/></svg></button></header>
+  <header><b>🎄 Chatlar</b><button id="addBtn" type="button" class="icon" aria-label="Odam qo'shish" title="Odam qo'shish"><svg viewBox="0 0 24 24"><path d="M9 11a4 4 0 100-8 4 4 0 000 8z M2 21c0-8 14-8 14 0 M19 8v6 M16 11h6"/></svg></button><button id="me" type="button" class="icon" aria-label="Profil" title="Profil"><svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 100-8 4 4 0 000 8z M4 21c0-9 16-9 16 0"/></svg></button><button id="out" type="button" class="icon" aria-label="Chiqish" title="Chiqish"><svg viewBox="0 0 24 24"><path d="M9 4H4v16h5 M16 8l4 4-4 4 M20 12H9"/></svg></button></header>
   <form id="add" class="row" hidden>
     <input id="newName" placeholder="Yangi login" maxlength="30" required>
     <input id="newPass" placeholder="Parol (kamida 6 belgi)" minlength="6" required>
@@ -480,6 +480,95 @@ $('wall').onchange = async e => {
 };
 $('nowall').onclick = () => wallpaper('');
 api('/api/me').then(signIn).catch(() => show('login'));
+</script>
+<style>
+body[data-v=login]{background:linear-gradient(#0b2447,#3a6ea5)}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}
+#garland{position:fixed;top:0;left:0;right:0;display:flex;justify-content:space-around;border-top:2px solid #2e7d4f;pointer-events:none;z-index:6}
+#garland i{width:7px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 8px 2px var(--c);animation:blink 1.2s var(--d) infinite alternate}
+@keyframes blink{to{opacity:.3;box-shadow:none}}
+</style>
+<canvas id="snow" aria-hidden="true"></canvas><div id="garland" aria-hidden="true"></div>
+<script>
+(() => {
+  const cv = document.getElementById('snow'), c = cv.getContext('2d'), STEP = 4;
+  const dark = matchMedia('(prefers-color-scheme: dark)');
+  const colors = ['#ff4d4d', '#ffd23f', '#3ddc84', '#4da6ff', '#d66bff'];
+  document.getElementById('garland').innerHTML = Array.from({length: Math.max(10, innerWidth / 45 | 0)},
+    (_, i) => `<i style="--c:${colors[i % 5]};--d:${(i % 3) * .4}s"></i>`).join('');
+  let W, H, ground, piles = new WeakMap();
+  function size() {
+    const k = devicePixelRatio || 1;
+    W = innerWidth; H = innerHeight; cv.width = W * k; cv.height = H * k;
+    c.setTransform(k, 0, 0, k, 0, 0);
+    ground = Array(Math.ceil(W / STEP)).fill(0);
+  }
+  addEventListener('resize', size); size();
+  const flakes = Array.from({length: Math.min(110, Math.max(45, W / 9 | 0))}, () =>
+    ({x: Math.random() * W, y: Math.random() * H, r: 1.2 + Math.random() * 2, p: Math.random() * 7}));
+
+  // Snow stops growing at "max", so it never hides the chat.
+  function add(p, i, max) {
+    p[i] = Math.min(max, p[i] + 1.2);
+    for (const j of [i - 1, i + 1]) if (j >= 0 && j < p.length) p[j] = Math.max(p[j], p[i] - 1.5);
+  }
+  function surfaces() {
+    const out = [];
+    for (const e of document.querySelectorAll('#bar,.msg,#chats button,#login,#to')) {
+      const r = e.getBoundingClientRect();
+      if (!r.width) continue;
+      const box = e.closest('#list,#chats');
+      if (box) { const b = box.getBoundingClientRect(); if (r.top < b.top + 6 || r.top > b.bottom) continue; }
+      const n = Math.ceil(r.width / STEP);
+      let p = piles.get(e);
+      if (!p || p.length !== n) piles.set(e, p = Array(n).fill(0));
+      out.push({r, p});
+    }
+    return out;
+  }
+  function drift(p, x, y, w) {
+    if (!p.some(v => v)) return;
+    c.beginPath(); c.moveTo(x, y);
+    p.forEach((v, i) => c.lineTo(x + Math.min(w, i * STEP + STEP / 2), y - v));
+    c.lineTo(x + w, y); c.fill(); c.stroke();
+  }
+  let on = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+  try { on = localStorage.getItem('snow') ? localStorage.getItem('snow') === 'on' : on; } catch {}
+  const btn = Object.assign(document.createElement('button'), {type: 'button', className: 'icon', textContent: '❄️', title: "Qorni yoqish yoki o'chirish"});
+  btn.onclick = () => {
+    on = !on;
+    try { localStorage.setItem('snow', on ? 'on' : 'off'); } catch {}
+    piles = new WeakMap(); ground.fill(0); c.clearRect(0, 0, W, H);
+  };
+  document.getElementById('out').before(btn);
+
+  (function frame(t) {
+    requestAnimationFrame(frame);
+    if (!on) return;
+    c.clearRect(0, 0, W, H);
+    c.fillStyle = dark.matches ? '#fff' : '#d6eaff';
+    c.strokeStyle = dark.matches ? '#cfe4ff' : '#8dbbe8';
+    c.lineWidth = .8;
+    const list = surfaces();
+    for (const f of flakes) {
+      const before = f.y;
+      f.y += .3 + f.r * .3; f.x += Math.sin((t || 0) / 900 + f.p) * .4;
+      let landed = false;
+      for (const {r, p} of list) {
+        const i = Math.floor((f.x - r.left) / STEP);
+        if (i >= 0 && i < p.length && before <= r.top - p[i] + 1 && f.y >= r.top - p[i] && Math.random() < .5) {
+          add(p, i, 6); landed = true; break;
+        }
+      }
+      const g = Math.floor(f.x / STEP);
+      if (!landed && f.y >= H - (ground[g] || 0)) { if (g >= 0 && g < ground.length) add(ground, g, 14); landed = true; }
+      if (landed) { f.y = -5; f.x = Math.random() * W; }
+      c.beginPath(); c.arc(f.x, f.y, f.r, 0, 7); c.fill(); c.stroke();
+    }
+    for (const {r, p} of list) drift(p, r.left, r.top + 1, r.width);
+    drift(ground, 0, H, W);
+  })();
+})();
 </script>
 </body>
 </html>
