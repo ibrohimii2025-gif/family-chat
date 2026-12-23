@@ -499,7 +499,7 @@ body[data-v=login]{background:linear-gradient(#0b2447,#3a6ea5)}
   let W, H, ground, piles = new WeakMap();
   function size() {
     const k = devicePixelRatio || 1;
-    W = innerWidth; H = innerHeight; cv.width = W * k; cv.height = H * k;
+    W = cv.clientWidth; H = cv.clientHeight; cv.width = W * k; cv.height = H * k;
     c.setTransform(k, 0, 0, k, 0, 0);
     ground = Array(Math.ceil(W / STEP)).fill(0);
   }
@@ -530,7 +530,7 @@ body[data-v=login]{background:linear-gradient(#0b2447,#3a6ea5)}
     if (!p.some(v => v)) return;
     c.beginPath(); c.moveTo(x, y);
     p.forEach((v, i) => c.lineTo(x + Math.min(w, i * STEP + STEP / 2), y - v));
-    c.lineTo(x + w, y); c.fill(); c.stroke();
+    c.lineTo(x + w, y); c.fill();
   }
   let on = !matchMedia('(prefers-reduced-motion: reduce)').matches;
   try { on = localStorage.getItem('snow') ? localStorage.getItem('snow') === 'on' : on; } catch {}
@@ -545,8 +545,12 @@ body[data-v=login]{background:linear-gradient(#0b2447,#3a6ea5)}
   (function frame(t) {
     requestAnimationFrame(frame);
     if (!on) return;
-    c.clearRect(0, 0, W, H);
-    c.fillStyle = dark.matches ? '#fff' : '#d6eaff';
+    const k = devicePixelRatio || 1;
+    if (cv.clientWidth !== W || cv.clientHeight !== H || cv.width !== Math.floor(W * k)) size();
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.setTransform(k, 0, 0, k, 0, 0);
+    c.fillStyle = dark.matches ? '#fff' : '#c4defa';
     c.strokeStyle = dark.matches ? '#cfe4ff' : '#8dbbe8';
     c.lineWidth = .8;
     const list = surfaces();
